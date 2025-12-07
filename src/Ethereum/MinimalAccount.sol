@@ -14,6 +14,7 @@ import {MessageHashUtils} from "@openzeppelin-contracts/utils/cryptography/Messa
 import {ECDSA} from "@openzeppelin-contracts/utils/cryptography/ECDSA.sol";
 import {SIG_VALIDATION_FAILED, SIG_VALIDATION_SUCCESS} from "lib/account-abstraction/contracts/core/Helpers.sol";
 import {IEntryPoint} from "lib/account-abstraction/contracts/interfaces/IEntryPoint.sol";
+import {console} from "forge-std/console.sol";
 
 contract MinimalAccount is IAccount, Ownable {
     ////////////////////////////////////////////////////////////
@@ -66,6 +67,12 @@ contract MinimalAccount is IAccount, Ownable {
     }
 
     function execute(address dest, uint256 value, bytes memory functionData) external requiredFromEntryPointOrOwner {
+        /**
+         * @notice Here how the call will look like:
+         *         let's say we are calling mint function on ERC20 token- mint(account, amount).
+         *         Consider USDC dsc, so usdc will be destination here and the account will be this contract as we are
+         *         minting token for our wallet. (Check Test for this function)
+         */
         (bool success, bytes memory result) = dest.call{value: value}(functionData);
         if (!success) {
             revert MinimalAccount_CallFailed(result);

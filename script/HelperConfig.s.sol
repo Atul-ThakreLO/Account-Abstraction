@@ -2,7 +2,8 @@
 
 pragma solidity ^0.8.19;
 
-import {Script} from "forge-std/Script.sol";
+import {Script, console} from "forge-std/Script.sol";
+import {EntryPoint} from "lib/account-abstraction/contracts/core/EntryPoint.sol";
 
 contract HelperConfig is Script {
     ////////////////////////////////////////////////////////////
@@ -28,6 +29,8 @@ contract HelperConfig is Script {
     uint256 constant ARBITRUM_MAINNET_CHAIN_ID = 42_161;
     uint256 constant ZKSYNC_MAINNET_CHAIN_ID = 324;
     address constant BURNER_WALLET = 0x2493c1F2D9E9Aaa0eA45E6f63a2f95b096032e4f;
+    // address constant FOUNDRY_DEFAULT_SENDER = 0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38;
+    address constant ANVIL_DEFAULT_ACCOUNT = 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266;
 
     NetworkConfig localNetworkConfig;
     mapping(uint256 chainId => NetworkConfig) networkConfigs;
@@ -43,13 +46,13 @@ contract HelperConfig is Script {
         networkConfigs[ZKSYNC_MAINNET_CHAIN_ID] = getZkSyncConfig();
     }
 
-    function getConfig() public view returns (NetworkConfig memory) {
+    function getConfig() public returns (NetworkConfig memory) {
         return getConfigByChainId(block.chainid);
     }
 
-    function getConfigByChainId(uint256 chainid) public view returns (NetworkConfig memory) {
+    function getConfigByChainId(uint256 chainid) public returns (NetworkConfig memory) {
         if (chainid == LOCAL_CHAIN_ID) {
-            return localNetworkConfig;
+            return getOrCreateLocalAnvilConfigs();
         } else if (networkConfigs[chainid].account != address(0)) {
             return networkConfigs[chainid];
         } else {
@@ -80,7 +83,16 @@ contract HelperConfig is Script {
         return NetworkConfig({entryPoint: address(0), account: BURNER_WALLET});
     }
 
-    function getOrCreateLocalAnvilConfigs() public pure returns (NetworkConfig memory) {
-        return NetworkConfig({entryPoint: address(0), account: address(0)});
+    function getOrCreateLocalAnvilConfigs() public returns (NetworkConfig memory) {
+        if (localNetworkConfig.account != address(0)) {
+            return localNetworkConfig;
+        }
+
+        vm.startBroadcast(ANVIL_DEFAULT_ACCOUNT);
+        EntryPoint entryPoint = new EntryPoint();
+        vm.stopBroadcast();
+
+        localNetworkConfig = NetworkConfig({entryPoint: address(entryPoint), account: ANVIL_DEFAULT_ACCOUNT});
+        return localNetworkConfig;
     }
 }

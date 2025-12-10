@@ -149,4 +149,11 @@ contract MinmalAccountTest is Test {
         // Assert
         assertEq(usdc.balanceOf(address(minimalAccount)), AMOUNT);
     }
+
+    function testTimePass() public {
+        bytes32 b32 = bytes32("hello");
+        console.logBytes(abi.encodePacked(b32));
+        string memory str = string(abi.encodePacked(b32));
+        console.log(str);
+    }
 }
